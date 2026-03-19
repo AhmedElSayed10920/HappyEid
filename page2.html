@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <title>مساجد الداير</title>
+    <link rel="icon" type="image/x-icon" href="images/logo.jpg">
+    <meta charset="UTF-8">
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa+Ink:wght@400;700&family=Aref+Ruqaa:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+
+</head>
+
+<body style="background-color: #f8f9fa !important;">
+    <div style="text-align: center;">
+        <h2 class="page3title mt-4">قالب البطاقة المختار</h2>
+        <img id="displayImage" width="300" class="mt-3">
+        <div class="circle mt-5">2</div>
+        <p class="selecttemp">اكتب اسمك</p>
+        <input type="text" id="nameInput" class="form-control" placeholder="أدخل اسمك"
+            style="width: 300px; margin: auto;">
+        <p class="warning" id="warning">يُسمح بإدخال 3 أسماء فقط!</p>
+
+        <div id="uploadSection" class="mt-4">
+            <div class="container">
+                <label for="uploadImage">الصورة الشخصية</label>
+                <input type="file" id="uploadImage" accept="image/*">
+                <button class="upload-btn" onclick="document.getElementById('uploadImage').click();">رفع الصورة</button>
+                <span id="fileName" class="file-name"></span>
+            </div>
+        </div>
+        <div class="circle mt-4">3</div>
+        <p class="selecttemp">معاينة البطاقة</p>
+
+        <canvas id="canvas"></canvas>
+
+        <div class="d-flex justify-content-center mt-3">
+            <button onclick="previewCard()" class="btn text-white"
+                style="background-color: #55956E; width:200px; height: 50px; font-size: large;">عرض البطاقة <i
+                    class="fa-solid fa-eye mx-2"></i></button>
+        </div>
+        <div class="d-flex justify-content-center mt-3 " >
+            <button onclick="downloadImage()" class="btn text-white"
+                style="background-color: #55956E; width:200px; height: 50px; font-size: large;">تحميل البطاقة <i
+                    class="fa-solid fa-download mx-2"></i></button>
+        </div>
+        <div class="d-flex justify-content-center mt-3 mb-5">
+            <button onclick="goBack()" class="btn text-white"
+                style="background-color: #55956E; width:50px; height: 50px; font-size: large;"><i
+                    class="fa-solid fa-arrow-left"></i></button>
+        </div>
+    </div>
+    <footer>
+        <div class="container footer-content">
+            <div>
+                <p style="font-size: large; font-weight: 700;">SAUDI_MOIA</p>
+                <p style="font-size: medium; font-weight: 700; letter-spacing: 5px;">WWW.MOIA.GOV.SA</p>
+            </div>
+        </div>
+        <div class="copyright">
+            <p style="color: white; font-weight: 700;">برمجة - منصور الغزواني ©</p>
+        </div>
+    </footer>
+    <script>
+        const nameInput = document.getElementById('nameInput');
+        const warning = document.getElementById('warning');
+
+        document.fonts.load("50px 'Aref Ruqaa'").then(function() {
+            console.log('الخط تم تحميله بنجاح!');
+        });
+
+        // ✅ التحقق من الاسم
+        nameInput.addEventListener('input', function () {
+            let words = this.value.trim().split(/\s+/);
+
+            if (this.value.trim() === "") {
+                warning.style.display = 'none';
+                return;
+            }
+
+            if (words.length < 2) {
+                warning.textContent = "يجب إدخال اسمين على الأقل!";
+                warning.style.display = 'none';
+            } else if (words.length > 3) {
+                warning.textContent = "يُسمح بثلاثة أسماء فقط!";
+                warning.style.display = 'block';
+                this.value = words.slice(0, 3).join(' ');
+            } else {
+                warning.style.display = 'none';
+            }
+        });
+
+        // ✅ رفع الصورة
+        let uploadedImage = null;
+
+        document.getElementById("uploadImage").addEventListener("change", function (event) {
+            const file = event.target.files[0];
+
+            if (file) {
+                const reader = new FileReader();
+
+                reader.onload = function (e) {
+                    uploadedImage = new Image();
+                    uploadedImage.src = e.target.result;
+                };
+
+                reader.readAsDataURL(file);
+
+                document.getElementById("fileName").textContent = file.name;
+            }
+        });
+
+        // ✅ البيانات من localStorage
+        const selectedImage = localStorage.getItem("selectedImage");
+        const selectedTemplate = localStorage.getItem("selectedTemplate");
+
+        if (selectedImage) {
+            document.getElementById("displayImage").src = selectedImage;
+        } else {
+            document.body.innerHTML = "<h2>لم يتم اختيار صورة!</h2>";
+        }
+
+        // إخفاء رفع الصورة في قالب 2
+        if (selectedTemplate === "2") {
+            document.getElementById("uploadSection").style.display = "none";
+        }
+
+        // ✅ نظام القوالب
+        const templates = {
+            "1": {
+                drawText(ctx, name, canvas) {
+                    let maxWidth = 1000;
+                    let fontSize = 80;
+
+                    ctx.font = `${fontSize}px 'Aref Ruqaa', serif`;
+
+                    while (ctx.measureText(name).width > maxWidth && fontSize > 10) {
+                        fontSize -= 5;
+                        ctx.font = `${fontSize}px 'Aref Ruqaa' , serif`;
+                    }
+
+                    ctx.fillStyle = "white";
+                    ctx.textAlign = "center";
+                    ctx.fillText(name, canvas.width / 2, canvas.height - 350);
+                },
+
+                drawImage(ctx, canvas, uploadedImage) {
+                    if (!uploadedImage) return;
+
+                    const imgWidth = 200;
+                    const imgHeight = 200;
+                    const radius = imgWidth / 2;
+
+                    const xPos = canvas.width / 2;
+                    const yPos = (canvas.height / 2) + 90;
+
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.arc(xPos, yPos, radius, 0, Math.PI * 2);
+                    ctx.clip();
+
+                    ctx.drawImage(uploadedImage, xPos - radius, yPos - radius, imgWidth, imgHeight);
+
+                    ctx.restore();
+                }
+            },
+
+            "2": {
+                drawText(ctx, name, canvas) {
+                    let maxWidth = 1000;
+                    let fontSize = 130;
+
+                    ctx.font = `${fontSize}px 'Aref Ruqaa' , serif`;
+
+                    while (ctx.measureText(name).width > maxWidth && fontSize > 10) {
+                        fontSize -= 5;
+                        ctx.font = `${fontSize}px 'Aref Ruqaa' , serif`;
+                    }
+
+                    ctx.fillStyle = "#CF922D";
+                    ctx.textAlign = "center";
+                    ctx.textBaseline = "middle";
+                    ctx.fillText(name, canvas.width / 2, canvas.height - 950);
+                },
+
+            }
+        };
+
+        // ✅ عرض البطاقة (بعد إصلاح الخط)
+        async function previewCard() {
+            const name = nameInput.value.trim();
+
+            if (!name) {
+                alert("يرجى إدخال اسمك!");
+                return;
+            }
+
+            // ⏳ استنى تحميل الخطوط
+            await document.fonts.ready;
+
+            const canvas = document.getElementById("canvas");
+            const ctx = canvas.getContext("2d");
+            const img = new Image();
+
+            img.src = selectedImage;
+
+            img.onload = function () {
+                canvas.width = img.width;
+                canvas.height = img.height;
+
+                // 🧹 تنظيف
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                // 1️⃣ الخلفية
+                ctx.drawImage(img, 0, 0);
+
+                const template = templates[selectedTemplate];
+
+                if (!template) {
+                    alert("قالب غير معروف!");
+                    return;
+                }
+
+                // 2️⃣ الصورة الشخصية
+                if (uploadedImage) {
+                    template.drawImage(ctx, canvas, uploadedImage);
+                }
+
+                // 3️⃣ النص (آخر حاجة عشان يفضل فوق)
+                template.drawText(ctx, name, canvas);
+
+                canvas.style.display = "block";
+            };
+            
+        }
+
+        // ✅ تحميل الصورة
+        function downloadImage() {
+            const canvas = document.getElementById("canvas");
+
+            const link = document.createElement("a");
+            link.download = "بطاقتي.png";
+            link.href = canvas.toDataURL("image/png");
+            link.click();
+        }
+
+        // ✅ رجوع
+        function goBack() {
+            window.history.back();
+        }
+    </script>
+</body>
+
+</html>
